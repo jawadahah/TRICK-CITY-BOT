@@ -2,10 +2,15 @@ const express = require('express');
 const app = express();
 const port = process.env.PORT || 3000;
 
+// تشغيل خادم ويب حقيقي لإبقاء البوت مستقراً بنسبة 100% على منصة Render
 app.get('/', (req, res) => res.send('Trick City Bot is Online 24/7!'));
 app.listen(port, () => console.log(`سيرفر الويب يعمل بنجاح على منفذ ${port}`));
 
-require('dotenv').config();
+// التعديل الذكي: قراءة ملف .env محلياً فقط وتجاهله بالكامل داخل سيرفرات الاستضافة السحابية
+if (process.env.NODE_ENV !== 'production') {
+    require('dotenv').config();
+}
+
 const { Client, GatewayIntentBits, EmbedBuilder } = require('discord.js');
 
 const client = new Client({
@@ -26,7 +31,6 @@ client.on('messageCreate', async (message) => {
 
     // ==================== [ 1. أمر التبنيّد (BAN) ] ====================
     if (message.content.startsWith('!ban')) {
-        // التحقق من صلاحيات المشرف
         if (!message.member.permissions.has('BanMembers')) {
             return message.reply('❌ ليس لديك صلاحية حظر الأعضاء (Ban Members).');
         }
@@ -42,14 +46,12 @@ client.on('messageCreate', async (message) => {
         const reason = message.content.split(' ').slice(2).join(' ') || 'لم يتم ذكر سبب.';
 
         try {
-            // إرسال رسالة للعضو في الخاص أولاً قبل الحظر لقراءة السبب
             const embedUser = new EmbedBuilder()
                 .setColor(0x9AFEFF)
                 .setTitle(`- ${message.guild.name}  |  Ban Notice`)
                 .setDescription(`🚫 تم حظرك (تبنيدك) نهائياً من السيرفر.\n**السبب:** ${reason}`);
             await user.send({ embeds: [embedUser.toJSON()] }).catch(() => null);
 
-            // تنفيذ الحظر الفعلي
             await message.guild.members.ban(user, { reason: reason });
 
             const embedSuccess = new EmbedBuilder()
@@ -109,14 +111,12 @@ client.on('messageCreate', async (message) => {
         const reason = message.content.split(' ').slice(2).join(' ') || 'لم يتم ذكر سبب.';
 
         try {
-            // إرسال التحذير في خاص العضو
             const embedUser = new EmbedBuilder()
                 .setColor(0x9AFEFF)
                 .setTitle(`- ${message.guild.name}  |  Warning Notice`)
                 .setDescription(`⚠️ لقد تلقيت تحذيراً رسمياً من الإدارة.\n**السبب:** ${reason}`);
             await user.send({ embeds: [embedUser.toJSON()] }).catch(() => null);
 
-            // إرسال تأكيد التحذير في القناة العامة
             const embedSuccess = new EmbedBuilder()
                 .setColor(0x9AFEFF)
                 .setDescription(`⚠️ تم توجيه تحذير رسمي للعضو **${user.username}** بنجاح.\n**السبب:** ${reason}`);
